@@ -1,0 +1,9 @@
+PIA 조회수 수동 전체 집계 버튼 패치
+기존 GitHub 저장소의 동일 경로에 아래 3개 파일만 덮어쓰기:
+  public/postype.html
+  public/postype.mjs
+  functions/_utils/postype.js
+기존 public/postype-feed.mjs, postype-store.mjs, D1 스키마 필요 (이전 Activity 패치에 포함).
+Pages 자동 배포 완료 후 Ctrl+Shift+R, 조회수 기록 상단 '지금 전체 집계'.
+허용된 자동화 이용 범위에서만 실행. 오늘 전체 스냅샷만 교체, 이전 날짜 및 실패 시 기존 기록 유지.
+기존 정오 Worker와 예약은 변경하지 않음. 실제 외부 호출 및 운영 배포는 테스트하지 않았음.
