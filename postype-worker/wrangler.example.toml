@@ -1,0 +1,13 @@
+name = "pia-postype-daily"
+main = "index.mjs"
+compatibility_date = "2026-11-13"
+workers_dev = false
+[triggers]
+crons = ["0 3 * * *"] # 12:00 KST
+[[d1_databases]]
+binding = "DB"
+database_name = "REPLACE_WITH_EXISTING_D1_NAME"
+database_id = "REPLACE_WITH_EXISTING_D1_ID"
+[vars]
+POSTYPE_SOURCE_APPROVED = "no"
+# POSTYPE_APPROVED_FEED_URL and optional POSTYPE_FEED_TOKEN: configure as secrets

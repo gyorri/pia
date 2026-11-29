@@ -1,0 +1,19 @@
+import {kstDay,validDay,saveSnapshot,readSnapshot} from './postype-store.mjs';
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
+export async function handlePostype(request,env,role){
+ if(role!=='owner')return json({error:'자료실 입장 권한이 필요합니다.'},401);
+ if(!env.DB)return json({error:'DB 바인딩이 필요합니다.'},503);
+ try{
+  if(request.method==='GET'){
+   const day=new URL(request.url).searchParams.get('day')||kstDay();if(!validDay(day)||day>kstDay())return json({error:'날짜를 확인하세요.'},400);
+   return json(await readSnapshot(env.DB,day));
+  }
+  if(request.method!=='POST')return json({error:'허용되지 않는 요청'},405);
+  if(request.headers.get('origin')!==new URL(request.url).origin)return json({error:'요청 출처를 확인하세요.'},403);
+  if(!request.headers.get('content-type')?.startsWith('application/json'))return json({error:'JSON 형식이 필요합니다.'},415);
+  const text=await request.text();if(text.length>2000000)return json({error:'등록 파일이 너무 큽니다.'},413);
+  const body=JSON.parse(text);if(!body||typeof body!=='object')return json({error:'등록 데이터를 확인하세요.'},400);
+  if(body.replace!==true&&validDay(body.day)&&await env.DB.prepare('SELECT day FROM postype_days WHERE day=?').bind(body.day).first())return json({error:'이미 기록이 있습니다. 덮어쓰기를 명시적으로 선택하세요.'},409);
+  return json(await saveSnapshot(env.DB,{...body,replace:body.replace===true},'manual'));
+ }catch(e){const msg=String(e.message||e);if(/no such table/i.test(msg))return json({error:'D1에서 migration-v0.3.47-postype.sql을 먼저 실행하세요.'},503);if(/UNIQUE constraint failed: postype_days/i.test(msg))return json({error:'같은 날짜 기록이 이미 있습니다.'},409);if(/D1_|SQLITE|constraint failed/i.test(msg))return json({error:'DB 저장 또는 조회에 실패했습니다.'},500);return json({error:msg},400)}
+}

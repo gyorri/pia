@@ -1,3 +1,4 @@
+import {handlePostype} from './_utils/postype.js';
 import {handleGateRequest} from './_utils/gate.js';
 import {handleWiki} from './_utils/wiki.js';
 
@@ -6,6 +7,7 @@ import {handleWiki} from './_utils/wiki.js';
 // cookie read after Pages Functions routing via next().
 export const onRequest = ({request,env,next}) => handleGateRequest(request,env,(gateRole)=>{
  const pathname=new URL(request.url).pathname;
+ if(pathname==='/api/postype')return handlePostype(request,env,gateRole);
  if(pathname==='/api/wiki'||pathname.startsWith('/api/wiki/')){
   const route=pathname==='/api/wiki'?'':pathname.slice('/api/wiki/'.length);
   return handleWiki(request,env,route,gateRole);
