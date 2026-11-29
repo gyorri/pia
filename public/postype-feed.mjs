@@ -21,7 +21,7 @@ export async function loadApprovedActivity(fetcher=fetch){
  const pages=[];let count=1;
  for(let i=0;i<count;i++){
   const u=`https://api.postype.com/api/v2/channel/${CHANNEL}/activity/all?page=${i}&size=12`;
-  const r=await fetcher(u,{headers:{accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(20000)});
+  const r=await fetcher(u,{headers:{accept:'application/json'},redirect:'manual',signal:AbortSignal.timeout(20000)});
   if(!r.ok)throw Error(`활동 목록 HTTP ${r.status} (page ${i})`);
   const p=await r.json();if(p.number!==i||!Number.isSafeInteger(p.totalPages)||p.totalPages<1||p.totalPages>45)throw Error('페이지 수/번호 오류 또는 실행당 요청 한도 초과');
   if(i===0)count=p.totalPages;else if(p.totalPages!==count)throw Error('집계 중 페이지 수 변경');
