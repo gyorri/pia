@@ -11,3 +11,6 @@ database_id = "REPLACE_WITH_EXISTING_D1_ID"
 [vars]
 POSTYPE_SOURCE_APPROVED = "no"
 # POSTYPE_APPROVED_FEED_URL and optional POSTYPE_FEED_TOKEN: configure as secrets
+
+# 포스타입의 자동화 승인을 확보한 경우에만 activity 모드를 선택하세요.
+# POSTYPE_SOURCE_MODE = "activity"

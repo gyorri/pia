@@ -1,0 +1,6 @@
+import assert from 'node:assert/strict';
+import {parseActivityPages,loadApprovedActivity} from '../public/postype-feed.mjs';
+const post=(id,view)=>({type:'POST',feedItem:{channel:{channelId:1293795},private:false,postId:id,title:'example',viewCount:view,series:null}});
+const pages=[{number:0,totalPages:2,totalElements:3,content:[post(1,1646),{type:'COMMUNITY',feedItem:{}}]},{number:1,totalPages:2,totalElements:3,content:[post(2,5)]}];
+assert.equal(parseActivityPages(pages[0]).complete,false);const result=parseActivityPages(pages);assert.equal(result.complete,true);assert.equal(result.rows.length,2);assert.equal(result.rows[0].views,1646);assert.equal(result.rows[0].approximate,false);assert.throws(()=>parseActivityPages([pages[0],pages[0]]));assert.throws(()=>parseActivityPages([{...pages[0],content:[post(1,1),post(1,2)]}]));
+const calls=[];const rows=await loadApprovedActivity(async url=>{const i=Number(new URL(url).searchParams.get('page'));calls.push(i);return {ok:true,json:async()=>pages[i]}});assert.deepEqual(calls,[0,1]);assert.deepEqual(rows,result.rows);await assert.rejects(()=>loadApprovedActivity(async()=>({ok:false,status:429})));console.log('activity parser and mock fetch tests passed');
