@@ -1,0 +1,18 @@
+name = "pia-postype-test-daily"
+main = "index.mjs"
+compatibility_date = "2026-11-13"
+workers_dev = false
+[triggers]
+crons = ["0 3 * * *"] # 12:00 KST
+[[d1_databases]]
+binding = "DB"
+database_name = "REPLACE_WITH_EXISTING_D1_NAME"
+database_id = "REPLACE_WITH_EXISTING_D1_ID"
+[vars]
+POSTYPE_TEST_SOURCE_APPROVED = "no"
+# POSTYPE_TEST_APPROVED_FEED_URL and optional POSTYPE_TEST_FEED_TOKEN: configure as secrets
+
+# 포스타입의 자동화 승인을 확보한 경우에만 activity 모드를 선택하세요.
+# POSTYPE_TEST_SOURCE_MODE = "activity"
+
+# POSTYPE_TEST_CHANNEL_ID = "확인한 숫자 ID"
