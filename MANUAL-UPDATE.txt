@@ -1,3 +1,5 @@
+최신 예약 집계 변경은 README-POSTYPE-CRON.md를 참고하세요. 아래는 이전 수동 버튼 패치 기록입니다.
+
 PIA 조회수 수동 전체 집계 버튼 패치
 기존 GitHub 저장소의 동일 경로에 아래 3개 파일만 덮어쓰기:
   public/postype.html

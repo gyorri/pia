@@ -13,12 +13,17 @@ export function normalizeRows(rows){
   return {id,title:r.title.trim(),url:u.origin+u.pathname,series:(r.series||'').trim(),views:r.views,approximate:r.approximate?1:0};
  });
 }
-export async function saveSnapshot(db,{day,rows,complete,note='',replace=false},source,now=Date.now()){
+export async function saveSnapshot(db,{day,rows,complete,note='',replace=false},source,now=Date.now(),{replaceBefore}={}){
  if(!validDay(day)||day>kstDay(now)||typeof complete!=='boolean'||typeof note!=='string'||note.length>500)throw Error('날짜, 전체 목록 여부 또는 메모를 확인하세요.');
  const clean=normalizeRows(rows), captured=new Date(now).toISOString();
  // D1 batch is transactional. A duplicate day without explicit replace fails before any observations change.
  const first=replace?`INSERT INTO postype_days VALUES(?,?,?,?,?) ON CONFLICT(day) DO UPDATE SET captured_at=excluded.captured_at,source=excluded.source,complete=excluded.complete,note=excluded.note`:`INSERT INTO postype_days VALUES(?,?,?,?,?)`;
- const statements=[db.prepare(first).bind(day,captured,source,complete?1:0,note)];
+ // A scheduled refresh may replace only a snapshot saved before its scheduled time.
+ // A concurrent later write causes a NOT NULL violation and rolls the entire batch back.
+ const guarded=replace&&typeof replaceBefore==='string';
+ const sql=guarded?first.replace('captured_at=excluded.captured_at', 'captured_at=CASE WHEN postype_days.captured_at<? THEN excluded.captured_at ELSE NULL END'):first;
+ const args=[day,captured,source,complete?1:0,note];if(guarded)args.push(replaceBefore);
+ const statements=[db.prepare(sql).bind(...args)];
  if(replace)statements.push(db.prepare('DELETE FROM postype_observations WHERE day=?').bind(day));
  // Chunk to stay under D1's SQL value limit even with long titles.
  for(let i=0;i<clean.length;i+=200)statements.push(db.prepare(`INSERT INTO postype_observations(day,post_id,title,url,series,views,approximate) SELECT ?,json_extract(value,'$.id'),json_extract(value,'$.title'),json_extract(value,'$.url'),json_extract(value,'$.series'),json_extract(value,'$.views'),json_extract(value,'$.approximate') FROM json_each(?)`).bind(day,JSON.stringify(clean.slice(i,i+200))));
