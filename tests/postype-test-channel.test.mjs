@@ -8,6 +8,7 @@ import {parseActivityPages,loadApprovedActivity,testChannelId} from '../function
 import worker from '../postype-test-worker/index.mjs';
 const sqlite=new DatabaseSync(':memory:');
 for(const file of ['migration-v0.3.47-postype.sql','migration-v0.3.53-postype-test.sql','migration-v0.3.53-postype-test.sql'])sqlite.exec(fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'));
+sqlite.exec(fs.readFileSync(new URL('../migration-postype-snapshot-archive.sql',import.meta.url),'utf8'));
 const db={prepare(sql){const stmt=sqlite.prepare(sql);const make=(args=[])=>({bind(...a){return make(a)},async first(){return stmt.get(...args)},async run(){return stmt.run(...args)},async all(){return {results:stmt.all(...args)}},exec(){return /^SELECT/i.test(sql)?{results:stmt.all(...args)}:stmt.run(...args)}});return make()},async batch(stmts){sqlite.exec('BEGIN');try{const out=stmts.map(s=>s.exec());sqlite.exec('COMMIT');return out}catch(e){sqlite.exec('ROLLBACK');throw e}}};
 // Synthetic ID and rows, not actual channel metadata.
 const ID=987654321,day=kstDay(),previous=priorDay(day),row=(handle,id,views)=>({url:`https://www.postype.com/@${handle}/post/${id}`,title:`Test ${id}`,views,approximate:false});

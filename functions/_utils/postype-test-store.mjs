@@ -24,10 +24,19 @@ export async function saveSnapshot(db,{day,rows,complete,note='',replace=false},
  const guarded=replace&&typeof replaceBefore==='string';
  const sql=guarded?first.replace('captured_at=excluded.captured_at', 'captured_at=CASE WHEN postype_test_days.captured_at<? THEN excluded.captured_at ELSE NULL END'):first;
  const args=[day,captured,source,complete?1:0,note];if(guarded)args.push(replaceBefore);
- const statements=[db.prepare(sql).bind(...args)];
+ // Preserve a pre-deployment daily snapshot if an old writer saved it after migration.
+ const statements=[];
+ if(replace)statements.push(db.prepare(`INSERT OR IGNORE INTO postype_snapshot_archive(channel,snapshot_id,day,captured_at,source,complete,note,post_id,title,url,series,views,approximate)
+SELECT 'junjinfan','legacy:'||d.day||':'||d.captured_at,d.day,d.captured_at,d.source,d.complete,d.note,o.post_id,o.title,o.url,o.series,o.views,o.approximate
+FROM postype_test_days d JOIN postype_test_observations o ON o.day=d.day
+WHERE d.day=? AND NOT EXISTS (SELECT 1 FROM postype_snapshot_archive a WHERE a.channel='junjinfan' AND a.day=d.day AND a.captured_at=d.captured_at)`).bind(day));
+ statements.push(db.prepare(sql).bind(...args));
  if(replace)statements.push(db.prepare('DELETE FROM postype_test_observations WHERE day=?').bind(day));
  // Chunk to stay under D1's SQL value limit even with long titles.
  for(let i=0;i<clean.length;i+=200)statements.push(db.prepare(`INSERT INTO postype_test_observations(day,post_id,title,url,series,views,approximate) SELECT ?,json_extract(value,'$.id'),json_extract(value,'$.title'),json_extract(value,'$.url'),json_extract(value,'$.series'),json_extract(value,'$.views'),json_extract(value,'$.approximate') FROM json_each(?)`).bind(day,JSON.stringify(clean.slice(i,i+200))));
+ // Append a new immutable snapshot; keep the existing daily tables as the latest display projection.
+ const snapshotId=crypto.randomUUID();
+ statements.push(db.prepare(`INSERT INTO postype_snapshot_archive(channel,snapshot_id,day,captured_at,source,complete,note,post_id,title,url,series,views,approximate) SELECT ?,?,d.day,d.captured_at,d.source,d.complete,d.note,o.post_id,o.title,o.url,o.series,o.views,o.approximate FROM postype_test_days d JOIN postype_test_observations o ON o.day=d.day WHERE d.day=?`).bind('junjinfan',snapshotId,day));
  statements.push(db.prepare('INSERT INTO postype_test_runs(at,status,message) VALUES(?,?,?)').bind(captured,'success',`${source}: ${day} / ${clean.length}개${complete?' (전체 표시)':' (부분)'}`));
  await db.batch(statements);return {day,count:clean.length,captured_at:captured};
 }

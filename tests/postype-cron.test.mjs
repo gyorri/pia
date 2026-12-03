@@ -8,6 +8,7 @@ import * as testStore from '../functions/_utils/postype-test-store.mjs';
 
 const sqlite=new DatabaseSync(':memory:');
 for(const file of ['migration-v0.3.47-postype.sql','migration-v0.3.53-postype-test.sql']) sqlite.exec(fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'));
+sqlite.exec(fs.readFileSync(new URL('../migration-postype-snapshot-archive.sql',import.meta.url),'utf8'));
 const db={prepare(sql){const stmt=sqlite.prepare(sql);const make=(args=[])=>({bind(...a){return make(a)},async first(){return stmt.get(...args)},async run(){return stmt.run(...args)},exec(){return /^SELECT/i.test(sql)?{results:stmt.all(...args)}:stmt.run(...args)}});return make()},async batch(stmts){sqlite.exec('BEGIN');try{const result=stmts.map(s=>s.exec());sqlite.exec('COMMIT');return result}catch(e){sqlite.exec('ROLLBACK');throw e}}};
 const day='2026-11-30', previous='2026-11-29', next='2026-12-01';
 const scheduledTime=Date.parse(`${day}T14:59:00Z`), cutoff=new Date(scheduledTime).toISOString();
